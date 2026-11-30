@@ -95,8 +95,8 @@ typedef enum logic [6:0] {
 // Arithmetic operations: ADD, SUB, ADDI/LI
    ADD    = 7'b000_0000,
 
-   ADD32  = 7'b000_0001,
-   ADD32_1= 7'b000_0010,
+   ADD32  = 7'b011_0010,
+   ADD32_1= 7'b011_0011,
 
    SUB    = 7'b000_1000,
    ADDI   = 7'b001_1000,
