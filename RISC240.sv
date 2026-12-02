@@ -110,8 +110,10 @@ module RISC240_top();
 
    memorySystem memmod(.data(dataBus),
                     .address(memAddr),
-                    .re_L(inSel ? NO_RD : cPts.re_L),
-                    .we_L(inSel|outSel) ? NO_WR : cPts.we_L),
+                    .re_L(cPts.re_L),
+                    .we_L(cPts.we_L),
+                    //.re_L(inSel ? NO_RD : cPts.re_L),
+                    //.we_L(inSel|outSel) ? NO_WR : cPts.we_L),
                     .clock);
 /*
 `ifdef synthesis
