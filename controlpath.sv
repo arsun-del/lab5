@@ -95,6 +95,14 @@ module controlpath (
            out = {F_A_PLUS_B, MUX_REG, MUX_REG, DEST_REG, LOAD_CC, NO_RD, NO_WR};
            nextState = FETCH;
         end
+        ADD32: begin
+           out = {F_A_PLUS_B, MUX_REG, MUX_REG, DEST_REG, LOAD_CC, NO_RD, NO_WR};
+           nextState = ADD32_1;
+        end
+        ADD32_1: begin
+           out = {F_A_PLUS_B_C, MUX_REG, MUX_REG, DEST_REG, LOAD_CC, NO_RD, NO_WR};
+           nextState = FETCH;
+        end
         SUB: begin
            out = {F_A_MINUS_B, MUX_REG, MUX_REG, DEST_REG, LOAD_CC, NO_RD, NO_WR};
            nextState = FETCH;
