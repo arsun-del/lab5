@@ -37,8 +37,8 @@ module datapath (
    output [2:0]  selRD,
    output [2:0]  selRS1,
    output [2:0]  selRS2,
-   input logic [13:0] fromSwitches;
-   output logic [13:0] toLEDs;
+   input logic [13:0] fromSwitches,
+   output logic [13:0] toLEDs,
    input controlPts  cPts,
    input         clock,
    input         reset_L);
@@ -50,6 +50,15 @@ module datapath (
    logic loadReg_L, loadPC_L, loadMDR_L, writeMD_L, loadMAR_L, loadIR_L;
    tri   [15:0] newMDR;
    logic hisel;
+
+  logic is_mmio_write_addr;
+  logic is_mmio_read_addr;
+
+  logic read_from_switches;
+  logic read_from_memory;
+  logic write_to_LEDs;
+  logic write_to_memory;
+
 
    // Assign wires
    assign loadMDR_L = writeMD_L & cPts.re_L;
@@ -79,36 +88,49 @@ module datapath (
                           b(
                             .data(dataBus), 
                             .bus(newMDR), 
-                            .en_L(read_from_memory)
+                            .en_L(!read_from_memory)
                           ), // change here
 
-                          c(.data(MDRout), .bus(dataBus), .en_L(cPts.we_L)); 
+                          c(
+                            .data(MDRout), 
+                            .bus(dataBus), 
+                            .en_L(!write_to_memory)
+                          ); 
 
   // comparators
-   is_mmio_write_addr = (aluResult[15:1] == $0600);  // new variables
-   is_mmio_read_addr = (aluResult[15:1] == $0610); 
+  assign is_mmio_write_addr = (memAddr == 16'h0600);  // new variables
+  assign is_mmio_read_addr = (memAddr == 16'h0610); 
   
-  read_from_switches = (is_mmio_read_addr && cPts.re_L)
-  
-  read_from_memory = (!is_mmio_read_addr && cPts.re_L)
+  assign read_from_switches = (is_mmio_read_addr && !cPts.re_L);
+  assign read_from_memory = (!is_mmio_read_addr && !cPts.re_L);
+
+  assign write_to_LEDs = (is_mmio_write_addr && !cPts.we_L);
+  assign write_to_memory = (!is_mmio_write_addr && !cPts.we_L && !is_mmio_read_addr);
+
 
   // tri state driver for writing
 
 
    tridrive #(.WIDTH(16)) from_device (
-    .data(newMDR),
-    .bus(fromSwitches),
-    .en_L(read_from_switches)
+    .data({2'b0, fromSwitches}),
+    .bus(newMDR),
+    .en_L(!read_from_switches)
    );
+/*
+  // device switch register
+   register #(.WIDTH(16)) devswReg(.out(device_reg_out), 
+                                .in(fromSwitches), 
+                                .load_L(!read_from_switches),
+                                .clock(clock), .reset_L(reset_L));
+*/   
+  // device LED register
+   register #(.WIDTH(14)) devldReg(.out(toLEDs), 
+                                .in(MDRout[13:0]), 
+                                .load_L(!write_to_LEDs),
+                                .clock(clock), .reset_L(reset_L));
 
-   
 
-
-
-
-
-
-
+  
    aluMux #(.WIDTH(16)) MuxA(.inA(regRS1),
                              .inB(pc),
                              .inC(MDRout),
