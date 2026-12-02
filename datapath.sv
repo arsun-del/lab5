@@ -76,6 +76,23 @@ module datapath (
                           b(.data(dataBus), .bus(newMDR), .en_L(cPts.re_L)),
                           c(.data(MDRout), .bus(dataBus), .en_L(cPts.we_L));
 
+   tridrive #(.WIDTH(16)) from_device (
+    .data(newMDR),
+    .bus(fromSwitches),
+    .en_L()
+   );
+
+
+
+   tridrive #(.WIDTH(16)) to_device (
+    .data(toLED),
+    .bus(MDRout),
+    .en_L()
+   );
+
+
+
+
    aluMux #(.WIDTH(16)) MuxA(.inA(regRS1),
                              .inB(pc),
                              .inC(MDRout),
@@ -88,7 +105,7 @@ module datapath (
                              .sel(cPts.srcB));
 
    alu alu_dp(.out(aluResult), .condCodes(newCC), .inA(aluSrcA), .inB(aluSrcB),
-              .opcode(cPts.alu_op) .prev_carry(condCodes[2])); // addedd new prev_carry
+              .opcode(cPts.alu_op), .prev_carry(condCodes[2])); // addedd new prev_carry
 
    logic [7:0] dest_out;
    decoder #(8) reg_load_decoder(.I(cPts.dest),
@@ -103,6 +120,10 @@ module datapath (
                                      .clock(clock), .reset_L(reset_L));
    register #(.WIDTH(15)) memAddrReg(.out(marOut), .in(aluResult[15:1]), .load_L(loadMAR_L),
                                      .clock(clock), .reset_L(reset_L));
+
+  
+
+
    register #(.WIDTH(16)) instrReg(  .out(ir), .in(aluResult), .load_L(loadIR_L),
                                      .clock(clock), .reset_L(reset_L));
    register #(.WIDTH(4)) condCodeReg(.out(condCodes), .in(newCC), .load_L(cPts.lcc_L),
