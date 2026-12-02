@@ -37,6 +37,8 @@ module datapath (
    output [2:0]  selRD,
    output [2:0]  selRS1,
    output [2:0]  selRS2,
+   input logic [13:0] fromSwitches;
+   output logic [13:0] toLEDs;
    input controlPts  cPts,
    input         clock,
    input         reset_L);
@@ -73,22 +75,36 @@ module datapath (
            .load_L(loadReg_L));
 
    tridrive #(.WIDTH(16)) a(.data(aluResult), .bus(newMDR), .en_L(writeMD_L)),
-                          b(.data(dataBus), .bus(newMDR), .en_L(cPts.re_L)),
-                          c(.data(MDRout), .bus(dataBus), .en_L(cPts.we_L));
+
+                          b(
+                            .data(dataBus), 
+                            .bus(newMDR), 
+                            .en_L(read_from_memory)
+                          ), // change here
+
+                          c(.data(MDRout), .bus(dataBus), .en_L(cPts.we_L)); 
+
+  // comparators
+   is_mmio_write_addr = (aluResult[15:1] == $0600);  // new variables
+   is_mmio_read_addr = (aluResult[15:1] == $0610); 
+  
+  read_from_switches = (is_mmio_read_addr && cPts.re_L)
+  
+  read_from_memory = (!is_mmio_read_addr && cPts.re_L)
+
+  // tri state driver for writing
+
 
    tridrive #(.WIDTH(16)) from_device (
     .data(newMDR),
     .bus(fromSwitches),
-    .en_L()
+    .en_L(read_from_switches)
    );
 
+   
 
 
-   tridrive #(.WIDTH(16)) to_device (
-    .data(toLED),
-    .bus(MDRout),
-    .en_L()
-   );
+
 
 
 
