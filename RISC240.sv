@@ -96,16 +96,32 @@ module RISC240_top();
                .selRS2,
                .cPts(cPts),
                .clock,
-               .reset_L);
-
+               .fromSwitches(SW[13:0]),
+               .toLEDs(LD[13:0]),
+               .reset_L
+               
+               
+               );
+  /*
+   wire inSel = (memAddr == 16'h0610);
+   wire outSel = (memAddr == 16'h0600);
+*/
+   
 
    memorySystem memmod(.data(dataBus),
                     .address(memAddr),
-                    .re_L(cPts.re_L),
-                    .we_L(cPts.we_L),
+                    .re_L(inSel ? NO_RD : cPts.re_L),
+                    .we_L(inSel|outSel) ? NO_WR : cPts.we_L),
                     .clock);
-
-
+/*
+`ifdef synthesis
+    logic [13:0] ledReg;
+    always_ff @(posedge clock)
+        if (outSel && cPts.we_L == MEM_WR)
+            ledReg <= dataBus[13:0];
+    assign dataBus = (inSel && cPts.re_L == MEM_RD) ? {2'b00, SW[13:0]} : 16'bz;
+`endif
+*/
 /////////////////////
 // CLOCK AND RESET //
 /////////////////////
@@ -195,6 +211,7 @@ module RISC240_top();
                          .dpoints(8'h00));
 
   always_comb begin
+   LD[13:0] = ledReg;
    LD[15] = ~cPts.re_L;
    LD[14] = ~cPts.we_L;
   end
